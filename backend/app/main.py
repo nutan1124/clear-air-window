@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI, HTTPException
 from app.cpcb import get_air_quality
+from app.data_validator import validate_air_quality
 
 app = FastAPI(
     title="Clear Air Window API",
@@ -24,12 +25,24 @@ def health():
 def air_quality():
     try:
         data = get_air_quality()
+
+        records = data.get("records", [])
+        validation = validate_air_quality(records)
+
         return {
             "status": "success",
             "city": "Ambernath",
             "state": "Maharashtra",
             "total_records": data.get("total"),
-            "records": data.get("records", [])
+            "validation": validation,
+            "records": records
         }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        ) 
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
