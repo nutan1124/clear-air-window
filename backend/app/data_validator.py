@@ -1,29 +1,19 @@
 
-from datetime import datetime
-
-
 REQUIRED_POLLUTANTS = [
-    "PM2.5",
-    "PM10",
-    "NO2",
-    "SO2",
-    "CO",
-    "OZONE",
-    "NH3"
+    "PM2.5", "PM10", "NO2", "SO2", "CO", "OZONE", "NH3"
 ]
 
 
 def validate_air_quality(records):
-    """
-    Validate CPCB API records.
-    Does not calculate AQI or convert units.
-    """
 
     if not isinstance(records, list) or not records:
         return {
-            "valid": False,
+            "has_usable_readings": False,
+            "complete": False,
+            "aqi_eligible": False,
             "message": "No pollutant records received",
             "readings": {},
+            "missing_pollutants": REQUIRED_POLLUTANTS,
             "issues": ["Empty or invalid records"]
         }
 
@@ -60,9 +50,6 @@ def validate_air_quality(records):
         if pollutant not in readings
     ]
 
-    for pollutant in missing:
-        issues.append(f"{pollutant}: Reading unavailable")
-
     timestamps = {
         record.get("last_update")
         for record in records
@@ -72,8 +59,19 @@ def validate_air_quality(records):
     if len(timestamps) > 1:
         issues.append("Pollutant records have different timestamps")
 
+    if len(timestamps) == 0:
+        issues.append("Observation timestamp unavailable")
+
+    complete = len(missing) == 0
+    has_usable_readings = len(readings) > 0
+
+    issues.append("Pollutant units require verification")
+    issues.append("Averaging periods require verification")
+
     return {
-        "valid": len(readings) > 0,
+        "has_usable_readings": has_usable_readings,
+        "complete": complete,
+        "aqi_eligible": False,
         "message": "Validation completed",
         "readings": readings,
         "missing_pollutants": missing,
