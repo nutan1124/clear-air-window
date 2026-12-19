@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: Clear Air Window - FastAPI on AWS Lambda with DynamoDB
+
+Parameters:
+  DataGovApiKey:
+    Type: String
+    NoEcho: true
+    Description: data.gov.in API key
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: python3.12
+    Architectures:
+      - x86_64
+
+Resources:
+  ClearAirObservationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: clear-air-observations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+  ClearAirWindowFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: app.lambda_handler.handler
+
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ClearAirObservationsTable
+
+      Environment:
+        Variables:
+          DATA_GOV_API_KEY: !Ref DataGovApiKey
+          OBSERVATIONS_TABLE: !Ref ClearAirObservationsTable
+
+      Events:
+        ApiRoot:
+          Type: Api
+          Properties:
+            Path: /
+            Method: ANY
+        ApiProxy:
+          Type: Api
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  ClearAirWindowApi:
+    Description: API Gateway endpoint
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/"
+  ObservationsTableName:
+    Description: DynamoDB table storing real CPCB observation snapshots
+    Value: !Ref ClearAirObservationsTable

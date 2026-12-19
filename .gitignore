@@ -9,3 +9,15 @@ __pycache__/
 *.log
 .vscode/
 .idea/
+# AWS SAM generated files
+.aws-sam/
+**/.aws-sam/
+
+# Lambda virtual environment
+.venv-lambda/
+**/.venv-lambda/
+
+# Python cache and test files
+__pycache__/
+*.pyc
+.pytest_cache/
