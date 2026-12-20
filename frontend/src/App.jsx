@@ -191,7 +191,7 @@ const [stationLoading, setStationLoading] = useState(true);
 
       <main className="container">
        {!loading && (dataMode === "error" || noLiveData) && (
-        <div className="top-banner no-print" role="status">
+        <div className="top-banner data-status-banner no-print" role="status">
           <span>
             {noLiveData ? (
               <>
@@ -208,12 +208,12 @@ ground comparisons are displayed separately.  </>
           </span>
 
           <button
-            type="button"
-            className="banner-retry-btn"
-            onClick={fetchAirQualityData}
-          >
-            Retry Connection
-          </button>
+  type="button"
+  className="banner-retry-btn"
+  onClick={fetchAirQualityData}
+>
+  {noLiveData ? "Refresh Data" : "Retry Connection"}
+</button>
         </div>
       )}
 
