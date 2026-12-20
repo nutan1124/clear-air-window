@@ -29,9 +29,8 @@ export const DEMO_LOCATIONS = [
   },
   {
   id: 2,
-  name: "Central Cricket Ground (Demo)",
-  shortName: "Ground B",
-  area: "Kurla, Mumbai — Outside target region",
+  name: "Central Cricket Ground — Demo (Outside Ambernath)",
+area: "Kurla, Mumbai",
   position: [19.09, 72.89],
   aqi: 72,
   updated: "3 hours ago",
@@ -46,9 +45,8 @@ export const DEMO_LOCATIONS = [
 },
   {
   id: 3,
-  name: "College Practice Ground (Demo)",
-  shortName: "Ground C",
-  area: "Bandra, Mumbai — Outside target region",
+  nname: "College Practice Ground — Demo (Outside Ambernath)",
+area: "Bandra, Mumbai",
   position: [19.065, 72.86],
   aqi: 88,
   updated: "20 min ago",
