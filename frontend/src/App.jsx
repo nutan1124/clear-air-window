@@ -195,9 +195,11 @@ const [stationLoading, setStationLoading] = useState(true);
           <span>
             {noLiveData ? (
               <>
-                <strong>Backend Connected · Demo Mode Active:</strong>{" "}
-AWS API is operational, but no CPCB observations are currently
-available for Ambernath. Illustrative demo data is displayed.  </>
+                <strong>Data Services Operational:</strong>{" "}
+AWS backend is connected. Historical OpenAQ observations
+from Chinchpada, Ambernath are available for analysis.
+CPCB live records are currently unavailable; illustrative
+ground comparisons are displayed separately.  </>
             ) : (
               <>
                 <strong>Backend Connection Error:</strong> {apiError}
