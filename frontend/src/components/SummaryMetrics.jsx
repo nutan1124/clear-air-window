@@ -97,7 +97,7 @@ export default function SummaryMetrics({
             ? apiSource === "dynamodb"
               ? "Connected to DynamoDB"
               : "Connected to CPCB API"
-            : "Live API not connected"}
+            : "CPCB observations unavailable"}
         </small>
       </div>
     </section>
