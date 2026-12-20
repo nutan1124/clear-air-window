@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.cpcb import get_air_quality
 from app.data_validator import validate_air_quality
 from app.db import get_history, get_latest_snapshot
+from app.station_data import get_chinchpada_observations
 
 app = FastAPI(
     title="Clear Air Window API",
@@ -14,6 +15,7 @@ app = FastAPI(
 allowed_origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://clear-air-window-4wjzea.amplify.app",
 ]
 
 frontend_origin = os.getenv("FRONTEND_ORIGIN")
@@ -132,5 +134,25 @@ def air_quality_history(
             "count": len(summaries),
             "snapshots": summaries,
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/stations/chinchpada/history")
+def chinchpada_history():
+    try:
+        data = get_chinchpada_observations()
+
+        return {
+            "status": "success",
+            "source": "OpenAQ",
+            "data_status": "historical",
+            "station": data["station"],
+            "metadata": data["metadata"],
+            "pollutants": data["pollutants"],
+        }
+
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

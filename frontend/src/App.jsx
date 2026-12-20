@@ -13,25 +13,40 @@ import AnalyticsCharts from "./components/AnalyticsCharts";
 import HistoricalTrends from "./components/HistoricalTrends";
 import CompareGrounds from "./components/CompareGrounds";
 import DataTransparency from "./components/DataTransparency";
+import StationHistory from "./components/StationHistory";
+import StationTrendCharts from "./components/StationTrendCharts";
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://1vj870umn0.execute-api.ap-south-1.amazonaws.com/Prod"
+).replace(/\/$/, "");
+
+const STATION_API_BASE_URL = (
+  import.meta.env.VITE_STATION_API_BASE_URL ||
+  "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
 
 function App() {
   const [locations, setLocations] = useState(DEMO_LOCATIONS);
   const [selectedId, setSelectedId] = useState(DEMO_LOCATIONS[0].id);
-  const [dataMode, setDataMode] = useState("demo"); // "live" | "demo" | "error"
+  const [dataMode, setDataMode] = useState("demo");
   const [apiSource, setApiSource] = useState(null);
   const [validation, setValidation] = useState(null);
   const [totalRecords, setTotalRecords] = useState(null);
+
   const [apiError, setApiError] = useState("");
+  const [noLiveData, setNoLiveData] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState("");
 
   const [historyData, setHistoryData] = useState(null);
   const [historyError, setHistoryError] = useState("");
   const [historyLoading, setHistoryLoading] = useState(true);
+
+  const [stationData, setStationData] = useState(null);
+const [stationError, setStationError] = useState("");
+const [stationLoading, setStationLoading] = useState(true);
 
   const [activeSection, setActiveSection] = useState("overview");
   const [darkMode, setDarkMode] = useState(false);
@@ -42,6 +57,32 @@ function App() {
       darkMode ? "dark" : "light"
     );
   }, [darkMode]);
+
+  useEffect(() => {
+  const fetchStationData = async () => {
+    try {
+      setStationLoading(true);
+
+      const response = await axios.get(
+        `${STATION_API_BASE_URL}/api/stations/chinchpada/history`,
+        { timeout: 8000 }
+      );
+
+      setStationData(response.data);
+      setStationError("");
+    } catch (error) {
+      setStationData(null);
+      setStationError(
+        error?.response?.data?.detail ||
+          "Unable to load Chinchpada historical observations."
+      );
+    } finally {
+      setStationLoading(false);
+    }
+  };
+
+  fetchStationData();
+}, []);
 
   const runFetch = useCallback(async () => {
     const nowLabel = new Date().toLocaleTimeString([], {
@@ -56,35 +97,44 @@ function App() {
       });
 
       const data = response.data;
-      if (data?.status === "success" && Array.isArray(data.records) && data.records.length > 0) {
+     if (
+        data?.status === "success" &&
+        Array.isArray(data.records) &&
+        data.records.length > 0
+      ) {
         setLocations(mapApiResponseToLocations(data));
         setDataMode("live");
         setApiSource(data.source || "cpcb_live");
         setValidation(data.validation || null);
         setTotalRecords(data.total_records ?? data.records.length);
+        setNoLiveData(false);
       } else {
-        setLocations(DEMO_LOCATIONS);
-        setDataMode("demo");
-        setApiSource(null);
-        setValidation(data?.validation || null);
-        setTotalRecords(0);
-      }
+          setLocations(DEMO_LOCATIONS);
+          setDataMode("demo");
+          setApiSource(data?.source || "api_connected");
+          setValidation(data?.validation || null);
+          setTotalRecords(data?.total_records ?? 0);
+          setNoLiveData(true);
+        }
       setApiError("");
-    } catch (err) {
-      setLocations(DEMO_LOCATIONS);
-      setDataMode("error");
-      setApiSource(null);
-      setValidation(null);
-      setTotalRecords(null);
-      const detail = err?.response?.data?.detail;
-      setApiError(
-        detail ||
-          "Could not reach the FastAPI backend. Start the backend or configure VITE_API_BASE_URL."
-      );
-    } finally {
-      setLastUpdated(nowLabel);
-      setLoading(false);
-    }
+   } catch (err) {
+  setLocations(DEMO_LOCATIONS);
+  setDataMode("error");
+  setNoLiveData(false);
+  setApiSource(null);
+  setValidation(null);
+  setTotalRecords(null);
+
+  const detail = err?.response?.data?.detail;
+
+  setApiError(
+    detail ||
+      "Could not reach the FastAPI backend. Start the backend or configure VITE_API_BASE_URL."
+  );
+} finally {
+  setLastUpdated(nowLabel);
+  setLoading(false);
+}
 
     try {
       const histResp = await axios.get(
@@ -140,20 +190,30 @@ function App() {
       />
 
       <main className="container">
-        {dataMode === "error" && !loading && (
-          <div className="top-banner no-print" role="status">
-            <span>
-              <strong>Demo Fallback Active:</strong> {apiError}
-            </span>
-            <button
-              type="button"
-              className="banner-retry-btn"
-              onClick={fetchAirQualityData}
-            >
-              Retry Connection
-            </button>
-          </div>
-        )}
+       {!loading && (dataMode === "error" || noLiveData) && (
+        <div className="top-banner no-print" role="status">
+          <span>
+            {noLiveData ? (
+              <>
+                <strong>Backend Connected · Demo Mode Active:</strong>{" "}
+AWS API is operational, but no CPCB observations are currently
+available for Ambernath. Illustrative demo data is displayed.  </>
+            ) : (
+              <>
+                <strong>Backend Connection Error:</strong> {apiError}
+              </>
+            )}
+          </span>
+
+          <button
+            type="button"
+            className="banner-retry-btn"
+            onClick={fetchAirQualityData}
+          >
+            Retry Connection
+          </button>
+        </div>
+      )}
 
         <HeroSection
           region="Ambernath, Maharashtra"
@@ -201,6 +261,13 @@ function App() {
           loading={historyLoading}
         />
 
+        <StationHistory
+          stationData={stationData}
+          stationError={stationError}
+          loading={stationLoading}
+        />
+        <StationTrendCharts stationData={stationData} />
+
         <CompareGrounds
           locations={locations}
           selectedId={selectedLocation.id}
@@ -209,14 +276,17 @@ function App() {
           dataMode={dataMode}
         />
 
-        <DataTransparency
-          dataMode={dataMode}
-          apiSource={apiSource}
-          apiError={apiError}
-          lastUpdated={lastUpdated}
-          validation={validation}
-          totalRecords={totalRecords}
-        />
+       <DataTransparency
+  dataMode={dataMode}
+  apiSource={apiSource}
+  apiError={apiError}
+  lastUpdated={lastUpdated}
+  validation={validation}
+  totalRecords={totalRecords}
+  stationData={stationData}
+  stationError={stationError}
+  stationLoading={stationLoading}
+/>
 
         <footer className="footer">
           <div className="footer-brand">CLEAR AIR WINDOW</div>
